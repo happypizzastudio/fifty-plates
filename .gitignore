@@ -1,0 +1,4 @@
+node_modules
+public/*.woff2
+public/icon-*.png
+.vercel

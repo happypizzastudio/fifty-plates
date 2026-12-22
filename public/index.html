@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Fifty Plates</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme:light)">
+<meta name="theme-color" content="#16204f" media="(prefers-color-scheme:dark)">
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Fifty Plates">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<style>
+@font-face{font-family:"Barlow";font-weight:400;src:url(b400.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Barlow";font-weight:500;src:url(b500.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Barlow";font-weight:600;src:url(b600.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Barlow Condensed";font-weight:600;src:url(c600.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Barlow Condensed";font-weight:700;src:url(c700.woff2) format("woff2");font-display:swap}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#16204f);--ink:light-dark(#1b2a6b,#fff);--blank:light-dark(#e6eaf2,#212e6c);--hi:light-dark(#fff,#33428a);--lo:light-dark(#b9c1d1,#0e1639);--card:light-dark(#f3f5f9,#0f173d);--sheet:light-dark(#fff,#0f173d);--text:light-dark(#1b2a6b,#f4f1e4);--red:#d92b45;--plate:"Barlow Condensed","Arial Narrow",sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--text);font:500 16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,p{margin:0}h1,h2,h3{font-family:var(--plate);font-weight:700;line-height:1.05;color:var(--ink)}
+.wrap{max-width:1080px;margin:auto;padding-inline:16px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--text);outline-offset:2px}
+.btn{min-height:48px;padding:10px 20px;border:0;border-radius:10px;background:var(--red);color:#fff;font-weight:600}
+.btn.quiet{background:none;color:var(--text);box-shadow:inset 0 0 0 2px currentColor}
+.btn:disabled{opacity:.55;cursor:default}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{padding-block:max(24px,calc(env(safe-area-inset-top) + 10px)) 28px}
+.top{display:flex;align-items:end;justify-content:space-between;gap:16px;margin-bottom:18px}
+h1{font-size:clamp(38px,8vw,60px)}
+#left{margin-top:4px}
+#count{font:700 clamp(38px,8vw,60px)/1 var(--plate);color:var(--ink);white-space:nowrap;flex:none}
+#map{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:clamp(3px,.8vw,8px)}
+#map button{aspect-ratio:1;border:0;padding:0;border-radius:clamp(4px,.8vw,9px);background:var(--blank);color:var(--ink);font:600 clamp(14px,3vw,30px)/1 var(--plate);box-shadow:inset 1px 1px 0 var(--lo),inset -1px -1px 0 var(--hi)}
+#map .got{color:#1b2a6b;font-weight:700;box-shadow:0 2px 0 #0003}
+.c0{background:#1b2a6b!important;color:#fff!important}:root .c0{box-shadow:0 2px 0 #0003,0 0 0 1px light-dark(transparent,#8c9ad6)!important}.c1{background:#d92b45!important;color:#fff!important}.c2{background:#2b63d9!important;color:#fff!important}.c3{background:#8fe0d2!important}
+@media(min-width:600px){#map button{aspect-ratio:1.5}}
+@keyframes pop{0%{transform:scale(.4) rotate(-12deg)}60%{transform:scale(1.35) rotate(4deg)}100%{transform:none}}
+#map .new{animation:pop .6s ease-out;position:relative;z-index:1}
+#note{margin-top:16px;padding:12px 16px;border-radius:10px;background:var(--card)}
+</style>
+<header class="wrap">
+  <div class="top">
+    <div><h1>Fifty Plates</h1><p id="left">Opening the collection…</p></div>
+    <div id="count" aria-hidden="true"></div>
+  </div>
+  <div id="map" aria-label="Map of states"></div>
+  <p id="note" role="status" hidden></p>
+</header>
+
+<style>
+main{padding-bottom:120px}
+.bar{display:grid;gap:10px;margin-bottom:20px}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--blank);border-radius:10px;padding:4px}
+.seg button{min-height:44px;border:0;border-radius:7px;background:none;font-weight:600}
+.seg [aria-pressed=true]{background:var(--sheet)}
+.find{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}
+.find input,.find select{min-height:48px;border:0;border-radius:10px;background:var(--card);padding:0 14px;width:100%}
+@media(min-width:760px){.bar{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+#album{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:20px 14px;align-items:start}
+@media(min-width:600px){#album{grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:26px 20px}}
+#album button{display:block;width:100%;border:0;background:none;padding:0;text-align:start}
+.plate{display:grid;place-items:center;position:relative;aspect-ratio:2;border-radius:10px;overflow:hidden;background:var(--blank);box-shadow:inset 2px 2px 0 var(--lo),inset -2px -2px 0 var(--hi)}
+.plate b{font:700 clamp(44px,13vw,68px)/1 var(--plate);color:var(--blank);letter-spacing:.04em;text-shadow:-1px -1px 0 var(--lo),1px 1px 0 var(--hi),2px 2px 1px var(--hi)}
+.plate::before,.plate::after{content:"";position:absolute;top:9%;width:14px;height:6px;border-radius:3px;background:var(--bg);box-shadow:inset 1px 1px 0 var(--lo)}
+.plate::before{left:18%}.plate::after{right:18%}
+.plate.got{background:#fff;padding:5px;box-shadow:0 0 0 1px #0002,0 4px 0 #0003}
+.plate.got::before,.plate.got::after{display:none}
+.plate img{width:100%;height:100%;object-fit:cover;border-radius:6px;display:block}
+#album h3{font-size:22px;margin-top:9px}
+#album p{font-size:14px;line-height:1.35;overflow-wrap:anywhere}
+#none{padding:28px 0;font-size:18px}
+#add{position:fixed;z-index:2;left:50%;translate:-50%;bottom:max(18px,env(safe-area-inset-bottom));min-width:220px;min-height:56px;font-size:18px;box-shadow:0 4px 0 #0004}
+</style>
+<main class="wrap">
+  <div class="bar">
+    <div class="seg" role="group" aria-label="Show">
+      <button data-f="all" aria-pressed="true">All</button><button data-f="got" aria-pressed="false">Found</button><button data-f="miss" aria-pressed="false">Missing</button>
+    </div>
+    <div class="find">
+      <input id="q" type="search" placeholder="Find a state" aria-label="Find a state">
+      <select id="sort" aria-label="Sort"><option value="az">A to Z</option><option value="new">Newest first</option></select>
+    </div>
+  </div>
+  <div id="album"></div>
+  <p id="none" hidden></p>
+  <section id="safe" hidden>
+    <h2>Back up the collection</h2>
+    <p>Photos live only on this phone. Deleting the app deletes them, so save a backup to Files or iCloud now and then.</p>
+    <p id="last"></p>
+    <div class="acts"><button class="btn quiet" id="bk">Make a backup</button><button class="btn quiet" id="rs">Restore a backup</button></div>
+    <input id="rf" type="file" accept=".json,application/json" hidden>
+    <p id="bm" role="status"></p>
+  </section>
+</main>
+<style>
+#safe{margin-top:48px;padding:22px;border-radius:14px;background:var(--card);display:grid;gap:12px}
+#safe h2{font-size:28px;color:var(--text)}#safe p:empty{display:none}
+#inst{position:fixed;inset:0;z-index:5;overflow:auto;background:var(--bg);color:var(--text);padding:max(40px,env(safe-area-inset-top)) 24px 40px;display:grid;align-content:center;justify-items:center;gap:18px;text-align:center}
+#inst img{width:120px;border-radius:27px;box-shadow:0 0 0 1px #0002,0 6px 18px #0003}#inst h2{font-size:40px;color:inherit}#inst ol{text-align:left;margin:0;padding-left:1.3em;max-width:34ch;font-size:18px;display:grid;gap:10px}
+</style>
+<div id="inst" hidden><img src="icon-180.png" alt=""><h2>Put Fifty Plates on your Home Screen</h2>
+<ol><li>Open this page in Safari and tap Share. It may be behind the ••• button.</li><li>Choose Add to Home Screen, then Add.</li><li>Open Fifty Plates from its new icon.</li></ol></div>
+<button class="btn" id="add" hidden>Add a plate</button>
+
+<style>
+dialog{border:0;padding:0;background:var(--sheet);color:var(--text);width:min(560px,100%);max-width:100%;max-height:94dvh;overflow:auto;border-radius:18px;overscroll-behavior:contain}
+dialog::backdrop{background:#0a1030b3}
+@media(max-width:600px){dialog{margin:auto 0 0;width:100%;border-radius:18px 18px 0 0}}
+form{display:grid;gap:16px;padding:18px 18px max(18px,env(safe-area-inset-bottom))}
+.head{display:flex;justify-content:space-between;align-items:start;gap:12px}
+.head h2{font-size:36px;color:var(--text)}
+.x{width:44px;height:44px;border:0;border-radius:10px;background:none;font-size:28px;line-height:1;flex:none}
+label{display:grid;gap:5px;font-weight:600}
+form input:not([type=range]):not([type=file]),form select,form textarea{width:100%;min-height:48px;padding:10px 12px;border:2px solid light-dark(#1b2a6b66,#f4f1e466);border-radius:10px;background:transparent;font-weight:500}
+form select option{color:#1b2a6b;background:#fff}
+textarea{resize:vertical;min-height:76px}
+#crop{position:relative;aspect-ratio:2;border-radius:12px;overflow:hidden;background:#0a1030;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+#crop img{position:absolute;max-width:none;pointer-events:none}
+#zoom{width:100%;height:44px;accent-color:var(--red)}
+#full{width:100%;max-height:52dvh;object-fit:contain;border-radius:12px;background:#0a1030;display:block}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px}
+.acts{display:flex;flex-wrap:wrap;gap:10px}.acts .btn{flex:1 1 150px}
+#err{color:light-dark(#b3142d,#ff9aa8);font-weight:600}
+#pick{width:100%;min-height:120px;border:0;border-radius:12px;background:#1b2a6b;color:#fff;font:700 26px/1.1 var(--plate)}
+#pick.small{min-height:48px;font:600 16px/1.2 Barlow,sans-serif}
+</style>
+<dialog id="dlg" aria-labelledby="dt">
+  <form id="form">
+    <div class="head"><div><h2 id="dt"></h2><p id="nick"></p></div><button type="button" class="x" id="close" aria-label="Close">×</button></div>
+    <label id="stl">State<select id="st"></select></label>
+    <div id="cropper" hidden><div id="crop"><img id="ci" alt="Your photo, being framed"></div>
+      <label for="zoom" style="margin-top:8px">Drag the photo to frame the plate, then zoom<input id="zoom" type="range" min="1" max="8" step="0.01" value="1"></label></div>
+    <img id="full" alt="" hidden>
+    <button type="button" id="pick">Choose a photo</button>
+    <input id="file" type="file" accept="image/*" hidden>
+    <div class="two">
+      <label>Where we saw it<input id="place" maxlength="80" autocomplete="off"></label>
+      <label>Date<input id="date" type="date"></label>
+    </div>
+    <label>Note<textarea id="memo" maxlength="300"></textarea></label>
+    <p id="err" role="alert" hidden></p>
+    <div class="acts"><button class="btn" id="save">Save plate</button><button type="button" class="btn quiet" id="del" hidden>Remove plate</button></div>
+  </form>
+</dialog>
+
+<script src="store.js"></script>
+<script>
+{
+// code, name, nickname, map column, map row
+const S=`AL|Alabama|The Yellowhammer State|7|6
+AK|Alaska|The Last Frontier|0|0
+AZ|Arizona|The Grand Canyon State|2|5
+AR|Arkansas|The Natural State|5|5
+CA|California|The Golden State|1|4
+CO|Colorado|The Centennial State|3|4
+CT|Connecticut|The Constitution State|10|3
+DE|Delaware|The First State|10|4
+FL|Florida|The Sunshine State|9|7
+GA|Georgia|The Peach State|8|6
+HI|Hawaii|The Aloha State|0|7
+ID|Idaho|The Gem State|2|2
+IL|Illinois|The Prairie State|6|2
+IN|Indiana|The Hoosier State|6|3
+IA|Iowa|The Hawkeye State|5|3
+KS|Kansas|The Sunflower State|4|5
+KY|Kentucky|The Bluegrass State|6|4
+LA|Louisiana|The Pelican State|5|6
+ME|Maine|The Pine Tree State|11|0
+MD|Maryland|The Old Line State|9|4
+MA|Massachusetts|The Bay State|10|2
+MI|Michigan|The Great Lakes State|7|2
+MN|Minnesota|The North Star State|5|2
+MS|Mississippi|The Magnolia State|6|6
+MO|Missouri|The Show Me State|5|4
+MT|Montana|The Treasure State|3|2
+NE|Nebraska|The Cornhusker State|4|4
+NV|Nevada|The Silver State|2|3
+NH|New Hampshire|The Granite State|11|1
+NJ|New Jersey|The Garden State|9|3
+NM|New Mexico|The Land of Enchantment|3|5
+NY|New York|The Empire State|9|2
+NC|North Carolina|The Tar Heel State|7|5
+ND|North Dakota|The Peace Garden State|4|2
+OH|Ohio|The Buckeye State|7|3
+OK|Oklahoma|The Sooner State|4|6
+OR|Oregon|The Beaver State|1|3
+PA|Pennsylvania|The Keystone State|8|3
+RI|Rhode Island|The Ocean State|11|2
+SC|South Carolina|The Palmetto State|8|5
+SD|South Dakota|The Mount Rushmore State|4|3
+TN|Tennessee|The Volunteer State|6|5
+TX|Texas|The Lone Star State|4|7
+UT|Utah|The Beehive State|2|4
+VT|Vermont|The Green Mountain State|10|1
+VA|Virginia|The Old Dominion|8|4
+WA|Washington|The Evergreen State|1|2
+WV|West Virginia|The Mountain State|7|4
+WI|Wisconsin|The Badger State|6|1
+WY|Wyoming|The Equality State|3|3
+DC|Washington, DC|Bonus plate, on top of the 50|9|5`.split('\n').map((l,i)=>{const[c,n,k,x,y]=l.split('|');return{c,n,k,x:+x,y:+y,i}});
+const $=i=>document.getElementById(i),by=c=>S.find(s=>s.c===c);
+const esc=v=>String(v??'').replace(/[&<>"']/g,m=>'&#'+m.charCodeAt(0)+';');
+const blob=id=>Store.url(id);
+const today=()=>{const d=new Date();return[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')};
+const nice=d=>{const m=/^(\d+)-(\d+)-(\d+)$/.exec(d||'');return m?new Date(+m[1],m[2]-1,+m[3]).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}):''};
+let P={},ready=false,filter='all',fresh='',cur=null,img=null,crop={x:.5,y:.5,z:1},busy=false,armed=0;
+
+const say=(t)=>{$('note').textContent=t;$('note').hidden=!t};
+const got=()=>S.filter(s=>s.c!=='DC'&&P[s.c]).length;
+
+function draw(){
+  const n=got(),left=50-n;
+  if(ready){$('count').textContent=n+' of 50';$('left').textContent=n===50?'Every state found. Collection complete!':n?left+(left===1?' state':' states')+' to go':'Spot a plate, snap it, fill the map.'}
+  $('map').innerHTML=S.slice().sort((a,b)=>a.y-b.y||a.x-b.x).map(s=>`<button data-c="${s.c}" class="${P[s.c]?'got c'+(s.x+s.y*3)%4:''}${fresh===s.c?' new':''}" style="grid-area:${s.y+1}/${s.x+1}" aria-label="${s.n}, ${P[s.c]?'found':'missing'}">${s.c}</button>`).join('');
+  const q=$('q').value.trim().toLowerCase();
+  let L=S.filter(s=>(filter==='all'||(filter==='got')===!!P[s.c])&&(!q||s.n.toLowerCase().includes(q)||s.c.toLowerCase()===q));
+  if($('sort').value==='new')L.sort((a,b)=>(P[b.c]?.date||'').localeCompare(P[a.c]?.date||'')||(P[b.c]?.added||0)-(P[a.c]?.added||0)||a.i-b.i);
+  $('album').innerHTML=L.map(s=>{const p=P[s.c];return `<button data-c="${s.c}"><span class="plate${p?' got':''}">${p?`<img loading="lazy" src="${esc(blob(p.plate))}" alt="${s.n} license plate">`:`<b aria-hidden="true">${s.c}</b>`}</span><h3>${s.n}</h3><p>${p?[p.place,nice(p.date)].filter(Boolean).map(esc).join('<br>'):s.k}</p></button>`}).join('');
+  $('none').hidden=!!L.length;
+  $('none').textContent=q?'No match here. Check the spelling, or switch to All.':filter==='got'?'No plates yet. Add the first one and it shows up here.':'Nothing missing. You found them all.';
+}
+
+function fail(t){$('err').textContent=t;$('err').hidden=!t}
+function setBusy(b,t){busy=b;$('save').disabled=$('del').disabled=$('pick').disabled=b;$('save').textContent=t||'Save plate'}
+function open(c,keep){
+  cur=c;img=null;armed=0;fail('');setBusy(false);
+  const p=c&&P[c],s=c&&by(c),can=ready;
+  $('dt').textContent=s?s.n:'Add a plate';$('nick').textContent=s?s.k:'';
+  $('stl').hidden=!!c;
+  $('st').innerHTML='<option value="">Choose a state</option>'+S.filter(s=>!P[s.c]).map(s=>`<option value="${s.c}">${s.n}</option>`).join('');
+  $('cropper').hidden=true;$('full').hidden=!p;
+  if(p){$('full').removeAttribute('src');Store.load(p.full).then(u=>{if(cur===c&&!img)$('full').src=u}).catch(()=>fail('The full photo could not be opened.'));$('full').alt=s.n+' license plate, full photo'}else $('full').removeAttribute('src');
+  $('pick').textContent=p?'Replace photo':'Choose a photo';$('pick').className=p?'small':'';
+  $('place').value=p?.place||'';$('date').value=p?p.date||'':today();$('memo').value=p?.note||'';
+  if(keep)for(const k of['st','place','date','memo'])$(k).value=keep[k]||'';
+  for(const k of['place','date','memo'])$(k).disabled=!can;
+  $('pick').hidden=$('save').hidden=!can;$('del').hidden=!can||!p;$('del').textContent='Remove plate';
+  if(!can)fail('The collection is still opening. Close this and try again in a moment.');
+  if(!$('dlg').open)$('dlg').showModal();$('dlg').scrollTop=0;
+}
+
+// framing
+function lay(){
+  if(!img)return;const w=$('crop').clientWidth,h=w/2,k=Math.max(w/img.width,h/img.height)*crop.z,iw=img.width*k,ih=img.height*k;
+  crop.x=Math.min(1-w/iw/2,Math.max(w/iw/2,crop.x));crop.y=Math.min(1-h/ih/2,Math.max(h/ih/2,crop.y));
+  Object.assign($('ci').style,{width:iw+'px',height:ih+'px',left:w/2-crop.x*iw+'px',top:h/2-crop.y*ih+'px'});
+}
+const pts=new Map();let gap=0;
+const box=$('crop');
+box.addEventListener('pointerdown',e=>{box.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);gap=0});
+box.addEventListener('pointermove',e=>{
+  const o=pts.get(e.pointerId);if(!o||!img)return;
+  const w=box.clientWidth,k=Math.max(w/img.width,w/2/img.height)*crop.z,m=pts.size;
+  crop.x-=(e.clientX-o[0])/m/(img.width*k);crop.y-=(e.clientY-o[1])/m/(img.height*k);
+  pts.set(e.pointerId,[e.clientX,e.clientY]);
+  if(m===2){const[a,b]=[...pts.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(gap){crop.z=Math.min(8,Math.max(1,crop.z*d/gap));$('zoom').value=crop.z}gap=d}
+  lay();
+});
+for(const t of['pointerup','pointercancel'])box.addEventListener(t,e=>{pts.delete(e.pointerId);gap=0});
+box.addEventListener('wheel',e=>{e.preventDefault();crop.z=Math.min(8,Math.max(1,crop.z*(e.deltaY<0?1.08:.92)));$('zoom').value=crop.z;lay()},{passive:false});
+$('zoom').addEventListener('input',()=>{crop.z=+$('zoom').value;lay()});
+addEventListener('resize',lay);
+
+const toBlob=c=>new Promise((r,j)=>c.toBlob(b=>b?r(b):j(new Error('encode')),'image/jpeg',.86));
+$('pick').onclick=()=>$('file').click();
+$('file').onchange=async()=>{
+  const f=$('file').files[0];$('file').value='';if(!f)return;fail('');
+  const u=URL.createObjectURL(f),im=new Image();
+  try{
+    im.src=u;await im.decode();
+    const k=Math.min(1,2400/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');
+    c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);
+    c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+    img=c;crop={x:.5,y:.5,z:1};$('zoom').value=1;$('ci').src=c.toDataURL('image/jpeg',.8);
+    $('full').hidden=true;$('cropper').hidden=false;$('pick').textContent='Choose a different photo';$('pick').className='small';lay();
+  }catch{fail('That photo could not be opened. Try a JPEG or PNG, or take a screenshot of it and use that.')}
+  finally{URL.revokeObjectURL(u)}
+};
+async function files(){
+  const w=img.width,h=img.height,k=Math.max(1/w,.5/h)*crop.z,sw=1/k,sh=.5/k;
+  const a=document.createElement('canvas');a.width=800;a.height=400;
+  a.getContext('2d').drawImage(img,crop.x*w-sw/2,crop.y*h-sh/2,sw,sh,0,0,800,400);
+  const r=Math.min(1,1800/Math.max(w,h)),b=document.createElement('canvas');b.width=Math.round(w*r);b.height=Math.round(h*r);
+  b.getContext('2d').drawImage(img,0,0,b.width,b.height);
+  return Promise.all([toBlob(a),toBlob(b)]);
+}
+
+$('form').onsubmit=async e=>{
+  e.preventDefault();if(busy)return;
+  const c=cur||$('st').value,old=P[c];
+  if(!c)return fail('Choose which state this plate is from.');
+  if(!img&&!old)return fail('Add a photo of the plate first.');
+  fail('');setBusy(true,'Saving…');
+  try{
+    const rec={plate:old?.plate,full:old?.full,added:old?.added||Date.now(),place:$('place').value.trim(),date:$('date').value,note:$('memo').value.trim()};
+    const d=await Store.save(c,rec,img?await files():null);
+    P={...P,[c]:d};fresh=old?'':c;setTimeout(()=>{fresh=''},900);$('dlg').close();draw();stale();
+    if(!old){const n=50-got();say(by(c).n+' added. '+(c==='DC'?'That one is a bonus.':n?n+' to go.':'That is all 50!'));scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
+    else say('')
+  }catch(x){fail(x?.name==='QuotaExceededError'?'This phone is out of storage. Free up some space, then press Save plate again.':'This plate was not saved. Press Save plate again.')}
+  setBusy(false);
+};
+$('del').onclick=async()=>{
+  if(busy)return;
+  if(!armed){armed=1;$('del').textContent='Tap again to delete';return}
+  const c=cur;setBusy(true);
+  try{await Store.remove(c);const n={...P};delete n[c];P=n;$('dlg').close();draw();stale();say(by(c).n+' removed.')}
+  catch{fail('The plate was not removed. Try again.')}
+  setBusy(false);
+};
+$('close').onclick=()=>busy||$('dlg').close();
+$('dlg').addEventListener('cancel',e=>busy&&e.preventDefault());
+$('add').onclick=()=>open(null);
+for(const i of['map','album'])$(i).addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(b)open(b.dataset.c)});
+document.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{filter=b.dataset.f;document.querySelectorAll('[data-f]').forEach(o=>o.setAttribute('aria-pressed',o===b));draw()});
+$('q').oninput=draw;$('sort').onchange=draw;
+
+draw();
+
+// backup: made on the first tap, shared on the second, because iOS only opens the share sheet straight from a tap
+let file=null;const bm=t=>$('bm').textContent=t;
+const last=()=>{let t='';try{t=localStorage.getItem('backup')||''}catch{}$('last').textContent=t?'Last backup: '+nice(t):'No backup yet.'};
+$('bk').onclick=async()=>{
+  if(!file){
+    if(!Object.keys(P).length)return bm('Nothing to back up yet. Add a plate first.');
+    $('bk').disabled=true;bm('Packing photos…');
+    try{const b=await Store.backup();file=new File([b.blob],'Fifty-Plates-'+today()+'.json',{type:'application/json'});$('bk').textContent='Save backup file';bm(b.n+(b.n===1?' plate':' plates')+' ready. Tap Save backup file, then Save to Files.')}
+    catch{bm('The backup could not be made. Try again.')}
+    $('bk').disabled=false;return}
+  try{
+    if(navigator.canShare?.({files:[file]}))await navigator.share({files:[file]});
+    else{const a=document.createElement('a'),u=URL.createObjectURL(file);a.href=u;a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(u),9000)}
+    try{localStorage.setItem('backup',today())}catch{}
+    stale();bm('Backup handed over.');last();
+  }catch(e){bm(e?.name==='AbortError'?'Backup not saved. Tap Save backup file to try again.':'The backup could not be saved. Try again.')}
+};
+function stale(){file=null;$('bk').textContent='Make a backup';bm('')}
+$('rs').onclick=()=>$('rf').click();
+$('rf').onchange=async()=>{
+  const f=$('rf').files[0];$('rf').value='';if(!f)return;$('rs').disabled=true;bm('Restoring…');
+  try{const list=await Store.parse(f),n=await Store.restore(list.filter(x=>!P[x.code]),by),had=list.filter(x=>P[x.code]).length;await refresh();stale();bm(n+(n===1?' plate':' plates')+' restored.'+(had?' '+had+' already here, left as is.':''))}
+  catch{await refresh().catch(()=>{});bm('That file could not be restored in full. Choose a Fifty Plates backup file and check the phone has free space.')}
+  $('rs').disabled=false;
+};
+async function refresh(){const n=await Store.all();await Promise.all(Object.values(n).map(p=>Store.load(p.plate)));P=n;ready=true;draw()}
+
+const ios=/iPhone|iPad|iPod/.test(navigator.userAgent),app=navigator.standalone||matchMedia('(display-mode:standalone)').matches;
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+if(ios&&!app)$('inst').hidden=false; // Safari and the Home Screen app keep separate storage, so don't collect here
+else refresh().then(()=>{$('add').hidden=$('safe').hidden=false;last();navigator.storage?.persist?.().catch(()=>{})},()=>{$('left').textContent='The collection could not open.';say('Close the app fully and open it again.')});
+}
+</script>
+</body>
+</html>
